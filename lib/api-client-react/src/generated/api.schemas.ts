@@ -19,6 +19,7 @@ export interface Album {
   coverUrl?: string | null;
   description?: string | null;
   featured: boolean;
+  spotifyEmbedUrl?: string | null;
 }
 
 export interface AlbumListResponse {
@@ -79,9 +80,12 @@ export interface OrderItem {
   productId?: number | null;
   serviceId?: number | null;
   bookingId?: number | null;
-  name: string;
+  quoteId?: number | null;
+  /** Server-computed; ignored on input. */
+  name?: string;
   quantity: number;
-  priceEur: number;
+  /** Server-computed; ignored on input. */
+  priceEur?: number;
 }
 
 export interface CreateOrderRequest {
@@ -182,6 +186,7 @@ export const QuoteServiceType = {
 export interface EstimateQuoteRequest {
   serviceType: QuoteServiceType;
   songCount: number;
+  /** Number of songs longer than 6 minutes (+10% each) */
   songsOver6Min?: number | null;
   additionalServices?: string[] | null;
 }

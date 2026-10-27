@@ -1,18 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db, ordersTable } from "@workspace/db";
 import { z } from "zod";
+import { orderItemSchema, priceOrderItems } from "@/lib/order-pricing";
 
-// POST /api/orders — public. §4: mock checkout ported as-is (client-supplied
-// prices, status always "pending"). Same payload shape as Express.
-const orderItemSchema = z.object({
-  productId: z.number().nullable().optional(),
-  serviceId: z.number().nullable().optional(),
-  bookingId: z.number().nullable().optional(),
-  name: z.string().min(1),
-  quantity: z.number().int().positive(),
-  priceEur: z.number().positive(),
-});
-
+// POST /api/orders — public. Prices and names are looked up server-side (FH-02);
+// client-sent priceEur/name are ignored. Stripe deferred (FH-01), status "pending".
 const createOrderSchema = z.object({
   customerEmail: z.string().email(),
   customerName: z.string().min(1),
@@ -28,7 +20,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid request", details: parsed.error.flatten() }, { status: 400 });
     }
 
-    const { customerEmail, customerName, items, notes } = parsed.data;
+    const { customerEmail, customerName, notes } = parsed.data;
+    const items = await priceOrderItems(parsed.data.items);
+    if (typeof items === "string") return NextResponse.json({ error: items }, { status: 400 });
+
     const totalEur = items.reduce((sum, item) => sum + item.priceEur * item.quantity, 0);
 
     const [order] = await db

@@ -4,6 +4,8 @@ import type { OrderItem } from '@workspace/api-client-react';
 
 export type CartItem = OrderItem & {
   cartId: string; // Unique ID for cart manipulation
+  name: string; // display only; server recomputes from DB at checkout
+  priceEur: number;
   imageUrl?: string | null;
   type: 'product' | 'booking' | 'service';
 };
@@ -33,6 +35,7 @@ export const useCartStore = create<CartState>()(
               i.productId === item.productId && 
               i.serviceId === item.serviceId && 
               i.bookingId === item.bookingId &&
+              i.quoteId === item.quoteId &&
               i.type === item.type
           );
 
