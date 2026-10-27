@@ -301,6 +301,7 @@ export const CreateQuoteBody = zod.object({
     "guitar-solo",
   ]),
   songCount: zod.number().default(createQuoteBodySongCountDefault),
+  songsOver6Min: zod.number().nullish(),
   projectDescription: zod.string(),
   genre: zod.string().nullish(),
   budget: zod.number().nullish(),

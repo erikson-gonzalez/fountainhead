@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { useEstimateQuote } from "@workspace/api-client-react";
+import { useEstimateQuote, useCreateQuote } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, ArrowLeft, Minus, Plus } from "lucide-react";
 import { useCartStore } from "@/store/cart-store";
@@ -18,6 +18,8 @@ const schema = z.object({
   songsOver6Min: z.coerce.number().min(0).optional(),
   projectDescription: z.string().min(10, "Tell us a bit more about the project"),
   genre: z.string().optional(),
+  customerName: z.string().min(2, "Name is required"),
+  customerEmail: z.string().email("Valid email required"),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -34,10 +36,13 @@ export function QuoteClient({ preselectedService }: { preselectedService: string
       songsOver6Min: 0,
       projectDescription: "",
       genre: "",
+      customerName: "",
+      customerEmail: "",
     },
   });
 
   const { mutate: getEstimate, data: estimate, isPending } = useEstimateQuote();
+  const { mutate: createQuote, isPending: isSaving, isError: saveFailed } = useCreateQuote();
   const songCount = form.watch("songCount");
 
   useEffect(() => {
@@ -60,18 +65,37 @@ export function QuoteClient({ preselectedService }: { preselectedService: string
     );
   };
 
+  // FH-08: persist the quote so Tom gets the project details and the order
+  // can reference it; the server-saved estimatedPrice is what checkout uses.
   const handleAddToCart = () => {
     if (!estimate) return;
     const values = form.getValues();
 
-    addItem({
-      type: "service",
-      serviceId: 0, // placeholder for quote-based service
-      name: `${values.serviceType.toUpperCase()} - ${values.songCount} Song(s)`,
-      priceEur: estimate.totalPrice,
-      quantity: 1,
-    });
-    setStep(3); // Success step
+    createQuote(
+      {
+        data: {
+          customerName: values.customerName,
+          customerEmail: values.customerEmail,
+          serviceType: values.serviceType,
+          songCount: values.songCount,
+          songsOver6Min: values.songsOver6Min ?? 0,
+          projectDescription: values.projectDescription,
+          genre: values.genre || null,
+        },
+      },
+      {
+        onSuccess: (quote) => {
+          addItem({
+            type: "service",
+            quoteId: quote.id,
+            name: `${quote.serviceType.toUpperCase()} - ${quote.songCount} Song(s)`,
+            priceEur: quote.estimatedPrice,
+            quantity: 1,
+          });
+          setStep(3); // Success step
+        },
+      },
+    );
   };
 
   return (
@@ -177,7 +201,31 @@ export function QuoteClient({ preselectedService }: { preselectedService: string
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-6 pt-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+                <div>
+                  <label className="text-sm font-bold text-white uppercase tracking-wider block mb-2">Your Name</label>
+                  <input
+                    {...form.register("customerName")}
+                    className="w-full bg-black/50 border border-white/10 rounded-sm p-4 text-white focus:border-primary outline-none transition-colors"
+                  />
+                  {form.formState.errors.customerName && (
+                    <p className="text-destructive text-sm mt-1">{form.formState.errors.customerName.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="text-sm font-bold text-white uppercase tracking-wider block mb-2">Email</label>
+                  <input
+                    type="email"
+                    {...form.register("customerEmail")}
+                    className="w-full bg-black/50 border border-white/10 rounded-sm p-4 text-white focus:border-primary outline-none transition-colors"
+                  />
+                  {form.formState.errors.customerEmail && (
+                    <p className="text-destructive text-sm mt-1">{form.formState.errors.customerEmail.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-6">
                 <div>
                   <label className="text-sm font-bold text-white uppercase tracking-wider block mb-2">Genre / Style</label>
                   <input
@@ -237,8 +285,11 @@ export function QuoteClient({ preselectedService }: { preselectedService: string
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button variant="outline" onClick={() => setStep(1)}>Back</Button>
-                <Button onClick={handleAddToCart} size="lg">Add to Cart to Book</Button>
+                <Button onClick={handleAddToCart} size="lg" isLoading={isSaving}>Add to Cart to Book</Button>
               </div>
+              {saveFailed && (
+                <p className="text-destructive text-sm mt-4">We could not save your quote. Please try again.</p>
+              )}
             </motion.div>
           )}
 
