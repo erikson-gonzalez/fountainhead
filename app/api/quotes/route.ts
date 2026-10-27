@@ -9,6 +9,7 @@ const createQuoteSchema = z.object({
   customerEmail: z.string().email(),
   serviceType: z.string(),
   songCount: z.number().int().positive().default(1),
+  songsOver6Min: z.number().int().min(0).nullable().optional(),
   projectDescription: z.string().min(1),
   genre: z.string().nullable().optional(),
   budget: z.number().nullable().optional(),
@@ -24,8 +25,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid request", details: parsed.error.flatten() }, { status: 400 });
     }
 
-    const { customerName, customerEmail, serviceType, songCount, projectDescription, genre, budget, referenceLinks } = parsed.data;
-    const { totalPrice } = await calculatePrice(serviceType, songCount, 0);
+    const { customerName, customerEmail, serviceType, songCount, songsOver6Min, projectDescription, genre, budget, referenceLinks } = parsed.data;
+    const { totalPrice } = await calculatePrice(serviceType, songCount, songsOver6Min ?? 0);
 
     const [quote] = await db
       .insert(quotesTable)

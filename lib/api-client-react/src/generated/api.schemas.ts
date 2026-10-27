@@ -209,6 +209,7 @@ export interface CreateQuoteRequest {
   customerEmail: string;
   serviceType: QuoteServiceType;
   songCount: number;
+  songsOver6Min?: number | null;
   projectDescription: string;
   genre?: string | null;
   budget?: number | null;
