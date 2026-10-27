@@ -10,7 +10,10 @@ export interface OrderItem {
   productId?: number | null;
   serviceId?: number | null;
   bookingId?: number | null;
-  name: string;
+  quoteId?: number | null;
+  /** Server-computed; ignored on input. */
+  name?: string;
   quantity: number;
-  priceEur: number;
+  /** Server-computed; ignored on input. */
+  priceEur?: number;
 }

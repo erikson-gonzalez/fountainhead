@@ -2,7 +2,7 @@
 
 // §7: zero server data + client-only (cart, form, useCreateOrder mutation) → this
 // page.tsx is legitimately a Client Component. Mock checkout preserved (§4: Stripe
-// deferred — same client-supplied prices, order.status stays "pending").
+// deferred — order.status stays "pending"). Prices are computed server-side.
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,7 +27,7 @@ type CheckoutForm = z.infer<typeof checkoutSchema>;
 
 export default function Checkout() {
   const { items, getCartTotal, clearCart } = useCartStore();
-  const { mutate: createOrder, isPending, isSuccess } = useCreateOrder();
+  const { mutate: createOrder, isPending, isSuccess, isError } = useCreateOrder();
   const hasBooking = items.some((i) => i.type === "booking");
 
   const form = useForm<CheckoutForm>({
@@ -51,13 +51,12 @@ export default function Checkout() {
   }, [hasBooking]);
 
   const onSubmit = (data: CheckoutForm) => {
+    // Only IDs + quantities: the server looks up names and prices (FH-02).
     const orderItems = items.map((item) => ({
-      name: item.name,
       quantity: item.quantity,
-      priceEur: item.priceEur,
       productId: item.type === "product" ? item.productId ?? null : null,
-      serviceId: item.type === "service" ? item.serviceId ?? null : null,
       bookingId: item.type === "booking" ? item.bookingId ?? null : null,
+      quoteId: item.type === "service" ? item.quoteId ?? null : null,
     }));
 
     const notes = [
@@ -176,6 +175,11 @@ export default function Checkout() {
             <Button type="submit" size="lg" className="w-full" isLoading={isPending}>
               Complete Order &bull; {formatPrice(getCartTotal())}
             </Button>
+            {isError && (
+              <p className="text-destructive text-sm text-center">
+                We could not place your order. Please review your cart and try again.
+              </p>
+            )}
           </form>
         </div>
 

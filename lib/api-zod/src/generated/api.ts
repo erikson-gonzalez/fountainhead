@@ -25,6 +25,7 @@ export const ListAlbumsQueryParams = zod.object({
   genre: zod.coerce.string().optional(),
   page: zod.coerce.number().default(listAlbumsQueryPageDefault),
   limit: zod.coerce.number().default(listAlbumsQueryLimitDefault),
+  featured: zod.coerce.boolean().optional(),
 });
 
 export const ListAlbumsResponse = zod.object({
@@ -39,6 +40,7 @@ export const ListAlbumsResponse = zod.object({
       coverUrl: zod.string().nullish(),
       description: zod.string().nullish(),
       featured: zod.boolean(),
+      spotifyEmbedUrl: zod.string().nullish(),
     }),
   ),
   total: zod.number(),
@@ -63,6 +65,7 @@ export const GetAlbumResponse = zod.object({
   coverUrl: zod.string().nullish(),
   description: zod.string().nullish(),
   featured: zod.boolean(),
+  spotifyEmbedUrl: zod.string().nullish(),
 });
 
 /**
@@ -173,9 +176,16 @@ export const CreateOrderBody = zod.object({
       productId: zod.number().nullish(),
       serviceId: zod.number().nullish(),
       bookingId: zod.number().nullish(),
-      name: zod.string(),
+      quoteId: zod.number().nullish(),
+      name: zod
+        .string()
+        .optional()
+        .describe("Server-computed; ignored on input."),
       quantity: zod.number(),
-      priceEur: zod.number(),
+      priceEur: zod
+        .number()
+        .optional()
+        .describe("Server-computed; ignored on input."),
     }),
   ),
   notes: zod.string().nullish(),
@@ -197,9 +207,16 @@ export const GetOrderResponse = zod.object({
       productId: zod.number().nullish(),
       serviceId: zod.number().nullish(),
       bookingId: zod.number().nullish(),
-      name: zod.string(),
+      quoteId: zod.number().nullish(),
+      name: zod
+        .string()
+        .optional()
+        .describe("Server-computed; ignored on input."),
       quantity: zod.number(),
-      priceEur: zod.number(),
+      priceEur: zod
+        .number()
+        .optional()
+        .describe("Server-computed; ignored on input."),
     }),
   ),
   totalEur: zod.number(),
@@ -308,6 +325,10 @@ export const EstimateQuoteBody = zod.object({
     "guitar-solo",
   ]),
   songCount: zod.number().default(estimateQuoteBodySongCountDefault),
+  songsOver6Min: zod
+    .number()
+    .nullish()
+    .describe("Number of songs longer than 6 minutes (+10% each)"),
   additionalServices: zod.array(zod.string()).nullish(),
 });
 

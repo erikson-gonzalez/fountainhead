@@ -10,5 +10,7 @@ import type { QuoteServiceType } from "./quoteServiceType";
 export interface EstimateQuoteRequest {
   serviceType: QuoteServiceType;
   songCount: number;
+  /** Number of songs longer than 6 minutes (+10% each) */
+  songsOver6Min?: number | null;
   additionalServices?: string[] | null;
 }
