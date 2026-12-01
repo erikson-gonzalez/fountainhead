@@ -571,13 +571,18 @@ components:
         bookingId:
           type: integer
           nullable: true
+        quoteId:
+          type: integer
+          nullable: true
         name:
           type: string
+          description: Server-computed; ignored on input.
         quantity:
           type: integer
         priceEur:
           type: number
-      required: [name, quantity, priceEur]
+          description: Server-computed; ignored on input.
+      required: [quantity]
 
     CreateOrderRequest:
       type: object
@@ -760,6 +765,9 @@ components:
         songCount:
           type: integer
           default: 1
+        songsOver6Min:
+          type: integer
+          nullable: true
         projectDescription:
           type: string
         genre:

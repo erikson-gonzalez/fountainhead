@@ -16,4 +16,5 @@ export interface Album {
   coverUrl?: string | null;
   description?: string | null;
   featured: boolean;
+  spotifyEmbedUrl?: string | null;
 }
