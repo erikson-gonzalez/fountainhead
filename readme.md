@@ -72,6 +72,33 @@ Tables: `admin_users`, `portal_users` (auth), `artist_info`, `albums`, `news`, `
 
 > **Note:** checkout is a mock (no Stripe yet). Orders store client-supplied prices and `status` stays `"pending"`.
 
+## Database migrations
+
+The schema source of truth is `lib/db/src/schema/**`. Migrations are generated with Drizzle into `lib/db/drizzle/` (`NNNN_<name>.sql` + `meta/`) and committed. Applied migrations are tracked in `drizzle.__drizzle_migrations`.
+
+1. Edit `lib/db/src/schema/**`.
+2. `pnpm db:generate` (optionally `pnpm db:generate --name <kebab-name>`), then review the generated SQL.
+3. Ship the schema change and its `lib/db/drizzle/**` files in the **same PR**.
+4. `pnpm db:migrate` applies pending migrations to whatever `DATABASE_URL` points at. `pnpm db:check` validates the migration files.
+
+Rules:
+
+- Every PR that touches `lib/db/src/schema/**` must include its `lib/db/drizzle/**` migration. CI enforces this (see FH-36).
+- Never edit or delete a migration that is already merged to `main`; fix forward with a new migration.
+- Never sync a shared database with Drizzle's `push` command; the push scripts are removed.
+
+Environments use one variable, `DATABASE_URL`, with a different value per environment:
+
+| Environment | Database |
+|---|---|
+| Local `.env` | dev |
+| Vercel Preview | dev |
+| Vercel Production | prod |
+
+Production is migrated **manually, after merge**, with an explicit URL: `DATABASE_URL=<prod-url> pnpm db:migrate` (a variable set in the shell takes precedence over `.env`).
+
+Existing databases created with the old `push` flow: first confirm they have no diff against the schema, then run `pnpm db:baseline` once. It marks `0000_baseline` as applied without running it, refuses an empty DB (use `pnpm db:migrate` there) and is a no-op on a DB that is already baselined.
+
 ## Running locally
 
 ```bash
@@ -79,7 +106,7 @@ pnpm install
 pnpm dev          # next dev
 pnpm build        # typecheck + next build
 pnpm typecheck    # tsc (libs + app + scripts)
-pnpm push         # drizzle-kit push (apply schema, incl. portal_users)
+pnpm db:migrate   # apply pending migrations (lib/db/drizzle)
 pnpm seed         # seed content
 ```
 
@@ -101,7 +128,7 @@ GOOGLE_CLIENT_SECRET=
    - `DATABASE_URL` — Postgres connection string (e.g. Supabase). **Required at build time** (Server Components import the DB module).
    - `AUTH_SECRET` — `openssl rand -base64 32`.
    - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — from Google Cloud Console.
-3. **Apply the schema** once the DB is reachable: `pnpm push` (creates `portal_users` and syncs the rest), then `pnpm seed` if seeding content.
+3. **Apply the schema** once the DB is reachable: `pnpm db:migrate` (applies pending migrations), then `pnpm seed` if seeding content.
 4. **Google OAuth**: in Google Cloud Console add the authorized redirect URI
    `https://<your-domain>/api/auth/callback/google` (and the Vercel preview URL if needed).
 5. NextAuth auto-detects the deployment URL (`trustHost: true`); no `AUTH_URL` needed on Vercel.
