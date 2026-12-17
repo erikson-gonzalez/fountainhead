@@ -99,6 +99,25 @@ Production is migrated **manually, after merge**, with an explicit URL: `DATABAS
 
 Existing databases created with the old `push` flow: first confirm they have no diff against the schema, then run `pnpm db:baseline` once. It marks `0000_baseline` as applied without running it, refuses an empty DB (use `pnpm db:migrate` there) and is a no-op on a DB that is already baselined.
 
+## CI & branch protection
+
+The `CI` workflow (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`. One job, also named `CI`, runs these steps in order:
+
+1. `pnpm install --frozen-lockfile` (Node from `.nvmrc`, pnpm from `packageManager` in `package.json`).
+2. `pnpm typecheck`.
+3. `pnpm db:migrate` against an empty Postgres service container.
+4. Schema/migration drift: `pnpm db:generate` must leave `lib/db/drizzle/` unchanged. If it writes a file, the PR changed the schema without its migration (see [Database migrations](#database-migrations)).
+5. `next build`, against the CI Postgres service, with placeholder `AUTH_SECRET` and Google OAuth keys. No real secrets are used.
+
+Branch protection is configured by hand in GitHub, not by this repo. In **Settings → Branches**, add a rule for `main`:
+
+- Require a pull request before merging.
+- Require status checks to pass, with the `CI` check selected.
+- Require branches to be up to date before merging.
+- Block force pushes.
+
+Commit messages are not linted in CI. The format is enforced in review, per `.claude/rules/commits.md`.
+
 ## Running locally
 
 1. **Prerequisites**: Node 24 (see `.nvmrc`; `nvm use`) and pnpm 10 (`corepack enable` picks up the version pinned in `package.json`). Docker if you want a local Postgres.
