@@ -101,34 +101,56 @@ Existing databases created with the old `push` flow: first confirm they have no 
 
 ## Running locally
 
-```bash
-pnpm install
-pnpm dev          # next dev
-pnpm build        # typecheck + next build
-pnpm typecheck    # tsc (libs + app + scripts)
-pnpm db:migrate   # apply pending migrations (lib/db/drizzle)
-pnpm seed         # seed content
-```
+1. **Prerequisites**: Node 24 (see `.nvmrc`; `nvm use`) and pnpm 10 (`corepack enable` picks up the version pinned in `package.json`). Docker if you want a local Postgres.
+2. **Install dependencies**: `pnpm install`.
+3. **Start a Postgres**, either a local container:
 
-Create a `.env` at the repo root (see `.env.example`):
+   ```bash
+   docker run -d --name fountainhead-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=fountainhead -p 5432:5432 postgres:16
+   ```
 
-```
-DATABASE_URL=postgresql://...
-AUTH_SECRET=<openssl rand -base64 32>
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-```
+   or ask for the shared dev DB connection string (never point local work at prod).
+4. **Configure env**: `cp .env.example .env`, then fill in `AUTH_SECRET` (`openssl rand -base64 32`). The default `DATABASE_URL` matches the container above; replace it if you use the shared dev DB. `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are only needed to test Google sign-in on the portal. `.env.example` lists every variable and which ones are not used yet.
+5. **Create the schema**: `pnpm db:migrate` (see [Database migrations](#database-migrations)).
+6. **Seed content**:
+
+   ```bash
+   pnpm seed                  # all site content (news, products, testimonials, services, books, live shows, portal, artist info)
+   pnpm db:seed-artist-info   # fills missing artist info fields; no-op when complete
+   pnpm db:seed-books         # book offerings; skipped when rows already exist
+   ```
+
+   `pnpm seed` **truncates** the content tables it seeds (albums and artist info are kept). Do not run it against a shared DB whose content you want to keep.
+7. **Create an admin**: `ADMIN_USERNAME=tom-admin ADMIN_PASSWORD=<min 8 chars> pnpm db:seed-admin`, then log in at `http://localhost:3000/tomfountainhead-admin/login`. Re-running it with an existing username resets that admin's password.
+8. **Optional portal test user** (credentials sign-in, access already granted): `PORTAL_EMAIL=<email> PORTAL_PASSWORD=<min 8 chars> pnpm db:seed-portal-test-user`. `PORTAL_NAME=<name>` is optional (defaults to "Test Student").
+9. **Run the app**: `pnpm dev` → http://localhost:3000.
+10. **Daily commands**:
+
+    ```bash
+    pnpm typecheck    # tsc (libs + app + scripts)
+    pnpm build        # typecheck + next build
+    pnpm codegen      # regenerate the API client/zod from lib/api-spec
+    ```
+
+### Stripe webhooks (from FH-01)
+
+> Applies **once FH-01 adds the webhook route**. Today checkout is a mock and there is nothing to forward to.
+
+1. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and run `stripe login`.
+2. Forward events to the local app: `stripe listen --forward-to localhost:3000/api/<webhook-route>` (FH-01 defines the route).
+3. Copy the `whsec_…` secret it prints into `STRIPE_WEBHOOK_SECRET` in `.env` and restart `pnpm dev`.
 
 > Local builds on **Windows** are limited: `pnpm-workspace.yaml` intentionally excludes non-Linux native binaries (lightningcss/oxide/esbuild) to keep installs small for Vercel. `pnpm dev`, `pnpm typecheck`, and the Vercel build work; a full local `next build` on Windows needs those win32 binaries un-excluded.
 
 ## Deploying to Vercel
 
 1. **Import the repo** into Vercel. It auto-detects Next.js at the root (no `vercel.json` needed). Install command: `pnpm install`; build command: `pnpm build` (or `next build`).
-2. **Environment variables** (Project → Settings → Environment Variables — set for Production/Preview, available at build time too):
-   - `DATABASE_URL` — Postgres connection string (e.g. Supabase). **Required at build time** (Server Components import the DB module).
+2. **Environment variables** (Project → Settings → Environment Variables — available at build time too). `.env.example` is the full list; set the ones in use today:
+   - `DATABASE_URL` — Postgres connection string (e.g. Supabase): the **prod** DB for Production, the **dev** DB for Preview. **Required at build time** (Server Components import the DB module).
    - `AUTH_SECRET` — `openssl rand -base64 32`.
    - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — from Google Cloud Console.
-3. **Apply the schema** once the DB is reachable: `pnpm db:migrate` (applies pending migrations), then `pnpm seed` if seeding content.
+   - The seed-only variables (`ADMIN_*`, `PORTAL_*`) do not belong in Vercel.
+3. **Apply the schema**: after merge, run `DATABASE_URL=<prod-url> pnpm db:migrate` from your machine (manual by design; see [Database migrations](#database-migrations)). Run `DATABASE_URL=<prod-url> pnpm seed` only for a fresh, empty DB.
 4. **Google OAuth**: in Google Cloud Console add the authorized redirect URI
    `https://<your-domain>/api/auth/callback/google` (and the Vercel preview URL if needed).
 5. NextAuth auto-detects the deployment URL (`trustHost: true`); no `AUTH_URL` needed on Vercel.
