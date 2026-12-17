@@ -4,14 +4,15 @@ import path from "path";
 
 config({ path: path.resolve(process.cwd(), "../../.env") });
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL, ensure the database is provisioned");
+const url = process.env.DATABASE_URL ?? "";
+if (url) {
+  console.log(`[drizzle] target database host: ${new URL(url).host}`);
 }
 
 export default defineConfig({
   schema: path.join(__dirname, "./src/schema/index.ts"),
+  out: "./drizzle",
   dialect: "postgresql",
-  dbCredentials: {
-    url: process.env.DATABASE_URL,
-  },
+  dbCredentials: { url },
+  migrations: { table: "__drizzle_migrations", schema: "drizzle" },
 });
