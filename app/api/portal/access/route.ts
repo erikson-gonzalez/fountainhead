@@ -10,6 +10,12 @@ const accessSchema = z.object({
   studentOf: z.string().nullable().optional(),
 });
 
+const REQUEST_RECEIVED = {
+  status: "pending",
+  message:
+    "Thanks! If this email doesn't have access yet, Tom will review your request and get back to you within 48 hours.",
+} as const;
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -20,29 +26,21 @@ export async function POST(request: NextRequest) {
 
     const { name, email, studentOf } = parsed.data;
 
-    const existing = await db.select().from(portalAccessTable).where(eq(portalAccessTable.email, email));
-    if (existing.length > 0) {
-      const record = existing[0]!;
-      return NextResponse.json({
-        status: record.status === "granted" ? "granted" : "pending",
-        message:
-          record.status === "granted"
-            ? "Access already granted. Welcome back!"
-            : "Your request is under review. We'll contact you soon.",
+    const [existing] = await db
+      .select({ id: portalAccessTable.id })
+      .from(portalAccessTable)
+      .where(eq(portalAccessTable.email, email))
+      .limit(1);
+    if (!existing) {
+      await db.insert(portalAccessTable).values({
+        name,
+        email,
+        studentOf: studentOf ?? null,
+        status: "pending",
       });
     }
 
-    await db.insert(portalAccessTable).values({
-      name,
-      email,
-      studentOf: studentOf ?? null,
-      status: "pending",
-    });
-
-    return NextResponse.json({
-      status: "pending",
-      message: "Access request submitted! Tom will review and get back to you within 48 hours.",
-    });
+    return NextResponse.json(REQUEST_RECEIVED);
   } catch (err) {
     console.error("Error requesting portal access:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

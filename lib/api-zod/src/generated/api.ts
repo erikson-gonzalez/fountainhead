@@ -192,40 +192,6 @@ export const CreateOrderBody = zod.object({
 });
 
 /**
- * @summary Get order by ID
- */
-export const GetOrderParams = zod.object({
-  id: zod.coerce.number(),
-});
-
-export const GetOrderResponse = zod.object({
-  id: zod.number(),
-  customerEmail: zod.string(),
-  customerName: zod.string(),
-  items: zod.array(
-    zod.object({
-      productId: zod.number().nullish(),
-      serviceId: zod.number().nullish(),
-      bookingId: zod.number().nullish(),
-      quoteId: zod.number().nullish(),
-      name: zod
-        .string()
-        .optional()
-        .describe("Server-computed; ignored on input."),
-      quantity: zod.number(),
-      priceEur: zod
-        .number()
-        .optional()
-        .describe("Server-computed; ignored on input."),
-    }),
-  ),
-  totalEur: zod.number(),
-  status: zod.enum(["pending", "confirmed", "completed", "cancelled"]),
-  createdAt: zod.string(),
-  notes: zod.string().nullish(),
-});
-
-/**
  * @summary Get available time slots
  */
 export const GetAvailabilityQueryParams = zod.object({
@@ -259,27 +225,6 @@ export const CreateBookingBody = zod.object({
   customerEmail: zod.string(),
   notes: zod.string().nullish(),
   durationHours: zod.number().default(createBookingBodyDurationHoursDefault),
-});
-
-/**
- * @summary List all bookings (admin)
- */
-export const ListBookingsResponse = zod.object({
-  bookings: zod.array(
-    zod.object({
-      id: zod.number(),
-      serviceType: zod.enum(["lesson", "coaching", "studio"]),
-      date: zod.string(),
-      startTime: zod.string(),
-      endTime: zod.string(),
-      customerName: zod.string(),
-      customerEmail: zod.string(),
-      notes: zod.string().nullish(),
-      priceEur: zod.number(),
-      status: zod.enum(["pending", "confirmed", "cancelled"]),
-      createdAt: zod.string(),
-    }),
-  ),
 });
 
 /**
@@ -422,7 +367,7 @@ export const RequestPortalAccessBody = zod.object({
 });
 
 export const RequestPortalAccessResponse = zod.object({
-  status: zod.enum(["granted", "pending"]),
+  status: zod.enum(["pending"]),
   message: zod.string(),
 });
 

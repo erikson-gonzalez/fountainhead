@@ -218,27 +218,6 @@ paths:
         "400":
           description: Invalid request
 
-  /orders/{id}:
-    get:
-      operationId: getOrder
-      tags: [orders]
-      summary: Get order by ID
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Order detail
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Order"
-        "404":
-          description: Not found
-
   # --- BOOKINGS ---
   /bookings/availability:
     get:
@@ -285,23 +264,6 @@ paths:
                 $ref: "#/components/schemas/Booking"
         "400":
           description: Invalid request or slot unavailable
-    get:
-      operationId: listBookings
-      tags: [bookings]
-      summary: List all bookings (admin)
-      responses:
-        "200":
-          description: List of bookings
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  bookings:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/Booking"
-                required: [bookings]
 
   # --- QUOTES ---
   /quotes:
@@ -403,7 +365,7 @@ paths:
               $ref: "#/components/schemas/PortalAccessRequest"
       responses:
         "200":
-          description: Access granted or pending
+          description: Request received
           content:
             application/json:
               schema:
@@ -932,7 +894,7 @@ components:
       properties:
         status:
           type: string
-          enum: [granted, pending]
+          enum: [pending]
         message:
           type: string
       required: [status, message]

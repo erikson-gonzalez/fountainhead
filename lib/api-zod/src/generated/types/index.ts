@@ -19,7 +19,6 @@ export * from "./estimateQuoteRequest";
 export * from "./getAvailabilityParams";
 export * from "./healthStatus";
 export * from "./listAlbumsParams";
-export * from "./listBookings200";
 export * from "./listNewsParams";
 export * from "./listProductsParams";
 export * from "./listTestimonialsParams";
