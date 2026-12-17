@@ -1,4 +1,7 @@
-import { Disc } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import { Disc, Play } from "lucide-react";
 import type { Album } from "@workspace/api-client-react";
 import { toMusicEmbedUrl } from "@/lib/spotify-embed";
 
@@ -24,8 +27,16 @@ function MusicEmbed({ url }: { url: string }) {
   );
 }
 
+function embedProvider(embedUrl: string): string {
+  if (embedUrl.includes("spotify.com")) return "Spotify";
+  if (embedUrl.includes("music.apple.com")) return "Apple Music";
+  return "YouTube";
+}
+
 export function AlbumCard({ album }: AlbumCardProps) {
-  const hasEmbed = album.spotifyEmbedUrl && toMusicEmbedUrl(album.spotifyEmbedUrl);
+  const [playerLoaded, setPlayerLoaded] = useState(false);
+  const embedUrl = toMusicEmbedUrl(album.spotifyEmbedUrl);
+  const provider = embedUrl ? embedProvider(embedUrl) : null;
   const year = album.releaseDate?.split("-")[0];
   const showYear = year && year !== "1900";
   const description = album.description
@@ -37,10 +48,10 @@ export function AlbumCard({ album }: AlbumCardProps) {
   return (
     <article className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
       <div className="w-full sm:w-[280px] shrink-0 rounded-lg overflow-hidden bg-[#121212]">
-        {hasEmbed ? (
+        {embedUrl && playerLoaded ? (
           <MusicEmbed url={album.spotifyEmbedUrl!} />
         ) : (
-          <div className="h-[152px] flex items-center justify-center text-white/20">
+          <div className="relative h-[152px] flex items-center justify-center text-white/20">
             {album.coverUrl ? (
               <img
                 src={album.coverUrl}
@@ -49,6 +60,19 @@ export function AlbumCard({ album }: AlbumCardProps) {
               />
             ) : (
               <Disc className="w-12 h-12" />
+            )}
+            {embedUrl && (
+              <button
+                type="button"
+                onClick={() => setPlayerLoaded(true)}
+                aria-label={`Play ${album.title} (loads ${provider})`}
+                className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/50 text-white hover:bg-black/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+              >
+                <span className="flex items-center gap-2 text-sm uppercase tracking-wider">
+                  <Play className="w-4 h-4" /> Play
+                </span>
+                <span className="text-xs text-white/60">Loads {provider}</span>
+              </button>
             )}
           </div>
         )}

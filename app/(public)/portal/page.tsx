@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { db, portalLessonsTable, portalResourcesTable } from "@workspace/db";
 import { auth } from "@/lib/auth";
@@ -7,6 +8,11 @@ import { PortalClient } from "./portal-client";
 // lessons/resources via Drizzle; tab switching lives in portal-client.
 // middleware.ts also guards /portal, but the page re-checks defensively.
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Student Portal",
+  robots: { index: false, follow: false },
+};
 
 export default async function PortalPage() {
   const session = await auth();

@@ -1,11 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { db, newsTable } from "@workspace/db";
-import { desc } from "drizzle-orm";
-import { ArrowRight, Calendar } from "lucide-react";
+import { desc, sql } from "drizzle-orm";
+import { ArrowRight, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Pagination, PaginationContent, PaginationItem, PaginationLink } from "@/components/ui/pagination";
 
 // §1: Pure Server — pagination via searchParams, no client JS. Data via Drizzle
 // (mirrors GET /api/news order/limit). searchParams is async in Next 15.
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "News", description: "Latest news from Fountainhead." };
 
 const PAGE_SIZE = 10;
 
@@ -15,21 +19,23 @@ export default async function NewsPage({
   searchParams: Promise<{ page?: string }>;
 }) {
   const { page: pageParam } = await searchParams;
-  const page = Math.max(1, Number(pageParam) || 1);
+  const page = Math.max(1, Math.floor(Number(pageParam)) || 1);
   const offset = (page - 1) * PAGE_SIZE;
 
-  const posts = await db
-    .select()
-    .from(newsTable)
-    .orderBy(desc(newsTable.publishedAt))
-    .limit(PAGE_SIZE)
-    .offset(offset);
+  const [posts, totalResult] = await Promise.all([
+    db.select().from(newsTable).orderBy(desc(newsTable.publishedAt)).limit(PAGE_SIZE).offset(offset),
+    db.select({ count: sql<number>`count(*)::int` }).from(newsTable),
+  ]);
+  const total = totalResult[0]?.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="w-full pt-32 pb-24 px-6 md:px-12 max-w-7xl mx-auto min-h-screen">
       <h1 className="font-display text-4xl md:text-5xl font-bold text-white uppercase tracking-wider mb-12">Latest Transmission</h1>
 
       <div className="space-y-16">
+        {total === 0 && <p className="text-muted-foreground text-lg">No entries yet.</p>}
+        {posts.length === 0 && total > 0 && <p className="text-muted-foreground text-lg">No entries on this page.</p>}
         {posts.map((post) => (
           <article key={post.id} className="group border-b border-white/10 pb-16">
             {post.imageUrl && (
@@ -57,6 +63,34 @@ export default async function NewsPage({
           </article>
         ))}
       </div>
+
+      {total > 0 && (totalPages > 1 || page > totalPages) && (
+        <Pagination className="mt-16">
+          <PaginationContent className="gap-4">
+            {page > 1 && (
+              <PaginationItem>
+                <PaginationLink href={`/news?page=${page - 1}`} size="default" className="gap-1 pl-2.5">
+                  <ChevronLeft className="h-4 w-4" />
+                  <span>Newer</span>
+                </PaginationLink>
+              </PaginationItem>
+            )}
+            <PaginationItem>
+              <span className="text-sm text-muted-foreground">
+                Page {page} of {totalPages}
+              </span>
+            </PaginationItem>
+            {page < totalPages && (
+              <PaginationItem>
+                <PaginationLink href={`/news?page=${page + 1}`} size="default" className="gap-1 pr-2.5">
+                  <span>Older</span>
+                  <ChevronRight className="h-4 w-4" />
+                </PaginationLink>
+              </PaginationItem>
+            )}
+          </PaginationContent>
+        </Pagination>
+      )}
     </div>
   );
 }

@@ -240,6 +240,44 @@ export interface Quote {
   createdAt: string;
 }
 
+export type CreateInquiryRequestType =
+  (typeof CreateInquiryRequestType)[keyof typeof CreateInquiryRequestType];
+
+export const CreateInquiryRequestType = {
+  clinic: "clinic",
+  show: "show",
+  other: "other",
+} as const;
+
+export interface CreateInquiryRequest {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 3
+   * @maxLength 200
+   */
+  contact: string;
+  type: CreateInquiryRequestType;
+  /**
+   * @minLength 1
+   * @maxLength 5000
+   */
+  message: string;
+}
+
+export interface Inquiry {
+  id: number;
+  name: string;
+  contact: string;
+  type: string;
+  message: string;
+  status: string;
+  createdAt: string;
+}
+
 export type TestimonialType =
   (typeof TestimonialType)[keyof typeof TestimonialType];
 

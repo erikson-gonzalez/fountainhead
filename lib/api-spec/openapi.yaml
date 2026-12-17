@@ -23,6 +23,8 @@ tags:
     description: Booking system
   - name: quotes
     description: Quote builder
+  - name: inquiries
+    description: Clinic / show booking inquiries
   - name: portal
     description: Student portal
   - name: testimonials
@@ -305,6 +307,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/QuoteEstimate"
+
+  # --- INQUIRIES ---
+  /inquiries:
+    post:
+      operationId: createInquiry
+      tags: [inquiries]
+      summary: Submit a clinic / show booking inquiry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInquiryRequest"
+      responses:
+        "201":
+          description: Inquiry received
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inquiry"
+        "400":
+          description: Invalid request
 
   # --- TESTIMONIALS ---
   /testimonials:
@@ -777,6 +801,47 @@ components:
         createdAt:
           type: string
       required: [id, customerName, customerEmail, serviceType, songCount, projectDescription, estimatedPrice, status, createdAt]
+
+    # --- INQUIRIES ---
+    CreateInquiryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contact:
+          type: string
+          minLength: 3
+          maxLength: 200
+        type:
+          type: string
+          enum: [clinic, show, other]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+      required: [name, contact, type, message]
+
+    Inquiry:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        contact:
+          type: string
+        type:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, contact, type, message, status, createdAt]
 
     # --- TESTIMONIALS ---
     TestimonialType:

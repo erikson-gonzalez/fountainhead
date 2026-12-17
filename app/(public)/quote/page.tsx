@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import { QuoteClient } from "./quote-client";
 import { SERVICE_TYPES } from "./service-types";
+
+export const metadata: Metadata = {
+  title: "Get a Quote",
+  description: "Get an instant estimate for your next project.",
+};
 
 // §1: Split. The only server work is reading the ?service= searchParam (replaces
 // the old window.location hack); the multi-step builder + estimate mutation + cart

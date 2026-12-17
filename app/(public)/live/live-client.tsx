@@ -3,8 +3,10 @@
 import { useMemo, useState, useEffect } from "react";
 import { MapPin, ExternalLink, Search, ChevronDown, ChevronRight, CheckCircle2 } from "lucide-react";
 import type { LiveShow } from "@workspace/db";
+import { useCreateInquiry, type CreateInquiryRequestType } from "@workspace/api-client-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -17,22 +19,23 @@ function BookingInquiryModal({ open, onClose }: BookingInquiryModalProps) {
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [message, setMessage] = useState("");
+  const [type, setType] = useState<CreateInquiryRequestType>("clinic");
   const [sent, setSent] = useState(false);
-  const [sending, setSending] = useState(false);
+  const { mutate, isPending, isError, reset: resetMutation } = useCreateInquiry();
 
   const reset = () => {
-    setName(""); setContact(""); setMessage(""); setSent(false); setSending(false);
+    setName(""); setContact(""); setMessage(""); setSent(false); setType("clinic"); resetMutation();
   };
 
   const handleClose = () => { reset(); onClose(); };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !contact.trim() || !message.trim()) return;
-    setSending(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setSending(false);
-    setSent(true);
+    mutate(
+      { data: { name: name.trim(), contact: contact.trim(), type, message: message.trim() } },
+      { onSuccess: () => setSent(true) },
+    );
   };
 
   return (
@@ -72,6 +75,19 @@ function BookingInquiryModal({ open, onClose }: BookingInquiryModalProps) {
               />
             </div>
             <div className="space-y-1.5">
+              <label id="inquiry-type-label" className="text-xs uppercase tracking-wider text-muted-foreground">Type</label>
+              <Select value={type} onValueChange={(v) => setType(v as CreateInquiryRequestType)}>
+                <SelectTrigger aria-labelledby="inquiry-type-label" className="bg-white/5 border-white/10 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="clinic">Clinic / Masterclass</SelectItem>
+                  <SelectItem value="show">Live show</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
               <label className="text-xs uppercase tracking-wider text-muted-foreground">Message</label>
               <textarea
                 value={message}
@@ -82,9 +98,10 @@ function BookingInquiryModal({ open, onClose }: BookingInquiryModalProps) {
                 required
               />
             </div>
-            <Button type="submit" className="w-full" disabled={sending}>
-              {sending ? "Sending…" : "Send"}
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? "Sending…" : "Send"}
             </Button>
+            {isError && <p className="text-destructive text-sm">We could not send your message. Please try again.</p>}
           </form>
         )}
       </DialogContent>

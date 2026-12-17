@@ -8,6 +8,13 @@
       "when": 1797491764101,
       "tag": "0000_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797543721599,
+      "tag": "0001_curved_vindicator",
+      "breakpoints": true
     }
   ]
 }
