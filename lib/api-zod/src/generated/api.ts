@@ -301,6 +301,26 @@ export const EstimateQuoteResponse = zod.object({
 });
 
 /**
+ * @summary Submit a clinic / show booking inquiry
+ */
+export const createInquiryBodyNameMax = 200;
+
+export const createInquiryBodyContactMin = 3;
+export const createInquiryBodyContactMax = 200;
+
+export const createInquiryBodyMessageMax = 5000;
+
+export const CreateInquiryBody = zod.object({
+  name: zod.string().min(1).max(createInquiryBodyNameMax),
+  contact: zod
+    .string()
+    .min(createInquiryBodyContactMin)
+    .max(createInquiryBodyContactMax),
+  type: zod.enum(["clinic", "show", "other"]),
+  message: zod.string().min(1).max(createInquiryBodyMessageMax),
+});
+
+/**
  * @summary List testimonials
  */
 export const ListTestimonialsQueryParams = zod.object({

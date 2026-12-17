@@ -13,3 +13,4 @@ export * from "./portal";
 export * from "./portal-users";
 export * from "./services";
 export * from "./live-shows";
+export * from "./inquiries";

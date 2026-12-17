@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ElementType } from "react";
 import Link from "next/link";
 import { db, servicesTable } from "@workspace/db";
@@ -8,6 +9,11 @@ import { Sliders, Disc3, Music4, Guitar, ArrowRight } from "lucide-react";
 // Pure Server Component (§1/§7): static pricing table, no interactivity.
 // Data fetched directly via Drizzle (mirrors GET /api/services payload shape).
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Services",
+  description: "Transparent pricing for premium audio production and education. Bundle discounts available upon request.",
+};
 
 const ICON_MAP: Record<string, ElementType> = { Sliders, Disc3, Music4, Guitar };
 

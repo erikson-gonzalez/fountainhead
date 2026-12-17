@@ -168,11 +168,21 @@ Commit messages are not linted in CI. The format is enforced in review, per `.cl
    - `DATABASE_URL` — Postgres connection string (e.g. Supabase): the **prod** DB for Production, the **dev** DB for Preview. **Required at build time** (Server Components import the DB module).
    - `AUTH_SECRET` — `openssl rand -base64 32`.
    - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — from Google Cloud Console.
+   - `NEXT_PUBLIC_SITE_URL` (optional) — canonical site URL for SEO/OG previews; without it, Vercel's production URL is used.
    - The seed-only variables (`ADMIN_*`, `PORTAL_*`) do not belong in Vercel.
 3. **Apply the schema**: after merge, run `DATABASE_URL=<prod-url> pnpm db:migrate` from your machine (manual by design; see [Database migrations](#database-migrations)). Run `DATABASE_URL=<prod-url> pnpm seed` only for a fresh, empty DB.
 4. **Google OAuth**: in Google Cloud Console add the authorized redirect URI
    `https://<your-domain>/api/auth/callback/google` (and the Vercel preview URL if needed).
 5. NextAuth auto-detects the deployment URL (`trustHost: true`); no `AUTH_URL` needed on Vercel.
+
+## Privacy & cookies
+
+- No analytics and no tracking cookies.
+- Fonts are self-hosted via `next/font` (no requests to Google Fonts).
+- Spotify, YouTube and Apple Music album players load only after the visitor clicks Play. YouTube uses `youtube-nocookie.com`, and the hero background video does too.
+- The cart is stored in `localStorage` (`store/cart-store.ts`), not a cookie.
+- NextAuth sets only essential session cookies on sign-in (admin and portal).
+- So no consent banner is needed today. If analytics or other tracking is added, a consent banner becomes required first.
 
 ## Design system
 

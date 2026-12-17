@@ -22,11 +22,13 @@ import type {
   AvailabilityResponse,
   Booking,
   CreateBookingRequest,
+  CreateInquiryRequest,
   CreateOrderRequest,
   CreateQuoteRequest,
   EstimateQuoteRequest,
   GetAvailabilityParams,
   HealthStatus,
+  Inquiry,
   ListAlbumsParams,
   ListNewsParams,
   ListProductsParams,
@@ -1107,6 +1109,92 @@ export const useEstimateQuote = <
   TContext
 > => {
   return useMutation(getEstimateQuoteMutationOptions(options));
+};
+
+/**
+ * @summary Submit a clinic / show booking inquiry
+ */
+export const getCreateInquiryUrl = () => {
+  return `/api/inquiries`;
+};
+
+export const createInquiry = async (
+  createInquiryRequest: CreateInquiryRequest,
+  options?: RequestInit,
+): Promise<Inquiry> => {
+  return customFetch<Inquiry>(getCreateInquiryUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createInquiryRequest),
+  });
+};
+
+export const getCreateInquiryMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createInquiry>>,
+    TError,
+    { data: BodyType<CreateInquiryRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createInquiry>>,
+  TError,
+  { data: BodyType<CreateInquiryRequest> },
+  TContext
+> => {
+  const mutationKey = ["createInquiry"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createInquiry>>,
+    { data: BodyType<CreateInquiryRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createInquiry(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateInquiryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createInquiry>>
+>;
+export type CreateInquiryMutationBody = BodyType<CreateInquiryRequest>;
+export type CreateInquiryMutationError = ErrorType<void>;
+
+/**
+ * @summary Submit a clinic / show booking inquiry
+ */
+export const useCreateInquiry = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createInquiry>>,
+    TError,
+    { data: BodyType<CreateInquiryRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createInquiry>>,
+  TError,
+  { data: BodyType<CreateInquiryRequest> },
+  TContext
+> => {
+  return useMutation(getCreateInquiryMutationOptions(options));
 };
 
 /**
