@@ -3,23 +3,7 @@ import { db, bookingsTable } from "@workspace/db";
 import { z } from "zod";
 import { SERVICE_PRICES, SERVICE_DURATIONS } from "@/lib/booking-slots";
 
-// GET/POST /api/bookings — public. Same payload shapes as Express.
-export async function GET() {
-  try {
-    const bookings = await db.select().from(bookingsTable).orderBy(bookingsTable.date);
-    return NextResponse.json({
-      bookings: bookings.map((b) => ({
-        ...b,
-        priceEur: Number(b.priceEur),
-        notes: b.notes ?? null,
-        createdAt: b.createdAt.toISOString(),
-      })),
-    });
-  } catch (err) {
-    console.error("Error listing bookings:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+// POST /api/bookings — public.
 
 const createBookingSchema = z.object({
   serviceType: z.enum(["lesson", "coaching", "studio"]),

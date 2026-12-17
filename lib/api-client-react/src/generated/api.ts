@@ -28,7 +28,6 @@ import type {
   GetAvailabilityParams,
   HealthStatus,
   ListAlbumsParams,
-  ListBookings200,
   ListNewsParams,
   ListProductsParams,
   ListTestimonialsParams,
@@ -759,91 +758,6 @@ export const useCreateOrder = <
 };
 
 /**
- * @summary Get order by ID
- */
-export const getGetOrderUrl = (id: number) => {
-  return `/api/orders/${id}`;
-};
-
-export const getOrder = async (
-  id: number,
-  options?: RequestInit,
-): Promise<Order> => {
-  return customFetch<Order>(getGetOrderUrl(id), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetOrderQueryKey = (id: number) => {
-  return [`/api/orders/${id}`] as const;
-};
-
-export const getGetOrderQueryOptions = <
-  TData = Awaited<ReturnType<typeof getOrder>>,
-  TError = ErrorType<void>,
->(
-  id: number,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getOrder>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetOrderQueryKey(id);
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrder>>> = ({
-    signal,
-  }) => getOrder(id, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: !!id,
-    ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData> & {
-    queryKey: QueryKey;
-  };
-};
-
-export type GetOrderQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getOrder>>
->;
-export type GetOrderQueryError = ErrorType<void>;
-
-/**
- * @summary Get order by ID
- */
-
-export function useGetOrder<
-  TData = Awaited<ReturnType<typeof getOrder>>,
-  TError = ErrorType<void>,
->(
-  id: number,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getOrder>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetOrderQueryOptions(id, options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
  * @summary Get available time slots
  */
 export const getGetAvailabilityUrl = (params: GetAvailabilityParams) => {
@@ -1022,81 +936,6 @@ export const useCreateBooking = <
 > => {
   return useMutation(getCreateBookingMutationOptions(options));
 };
-
-/**
- * @summary List all bookings (admin)
- */
-export const getListBookingsUrl = () => {
-  return `/api/bookings`;
-};
-
-export const listBookings = async (
-  options?: RequestInit,
-): Promise<ListBookings200> => {
-  return customFetch<ListBookings200>(getListBookingsUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getListBookingsQueryKey = () => {
-  return [`/api/bookings`] as const;
-};
-
-export const getListBookingsQueryOptions = <
-  TData = Awaited<ReturnType<typeof listBookings>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listBookings>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getListBookingsQueryKey();
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof listBookings>>> = ({
-    signal,
-  }) => listBookings({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listBookings>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type ListBookingsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listBookings>>
->;
-export type ListBookingsQueryError = ErrorType<unknown>;
-
-/**
- * @summary List all bookings (admin)
- */
-
-export function useListBookings<
-  TData = Awaited<ReturnType<typeof listBookings>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listBookings>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getListBookingsQueryOptions(options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
 
 /**
  * @summary Submit a quote request

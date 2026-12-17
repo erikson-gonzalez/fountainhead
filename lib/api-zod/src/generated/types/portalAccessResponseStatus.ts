@@ -10,6 +10,5 @@ export type PortalAccessResponseStatus =
   (typeof PortalAccessResponseStatus)[keyof typeof PortalAccessResponseStatus];
 
 export const PortalAccessResponseStatus = {
-  granted: "granted",
   pending: "pending",
 } as const;

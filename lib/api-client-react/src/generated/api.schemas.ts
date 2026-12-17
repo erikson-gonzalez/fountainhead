@@ -314,7 +314,6 @@ export type PortalAccessResponseStatus =
   (typeof PortalAccessResponseStatus)[keyof typeof PortalAccessResponseStatus];
 
 export const PortalAccessResponseStatus = {
-  granted: "granted",
   pending: "pending",
 } as const;
 
@@ -377,10 +376,6 @@ export type GetAvailabilityParams = {
    * YYYY-MM format
    */
   month: string;
-};
-
-export type ListBookings200 = {
-  bookings: Booking[];
 };
 
 export type ListTestimonialsParams = {
